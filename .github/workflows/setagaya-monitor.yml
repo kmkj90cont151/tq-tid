@@ -1,0 +1,37 @@
+name: Setagaya operation zero
+
+on:
+  schedule:
+    - cron: '2-57/5 * * * *'
+  workflow_dispatch:
+    inputs:
+      resume:
+        description: Resume polling after resolving a source HTTP 403
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: setagaya-operation-zero
+  cancel-in-progress: false
+
+jobs:
+  check:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - run: node tools/setagaya-monitor.cjs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          RESUME_AFTER_403: ${{ github.event_name == 'workflow_dispatch' && inputs.resume }}
